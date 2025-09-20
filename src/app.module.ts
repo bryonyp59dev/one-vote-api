@@ -1,0 +1,13 @@
+import { Module } from '@nestjs/common';
+import { AppController } from './app.controller';
+import { AppService } from './app.service';
+import { PollsModule } from './polls/polls.module';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { databaseConfig } from './config/database.config';
+
+@Module({
+  imports: [PollsModule, TypeOrmModule.forRoot(databaseConfig)],
+  controllers: [AppController],
+  providers: [AppService],
+})
+export class AppModule {}
