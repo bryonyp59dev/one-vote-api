@@ -5,7 +5,7 @@ import { CastVoteDto } from './dto/cast-vote.dto';
 import { PollResultsDto } from './dto/poll-results.dto';
 import { CreatePollResponseDto } from './dto/create-poll-response.dto';
 
-@Controller('polls')
+@Controller('poll')
 export class PollsController {
   constructor(private readonly pollsService: PollsService) {}
 

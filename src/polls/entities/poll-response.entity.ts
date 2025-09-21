@@ -1,10 +1,15 @@
-import { Column, Entity, ManyToOne, PrimaryGeneratedColumn, Unique } from 'typeorm';
+import {
+  Column,
+  Entity,
+  ManyToOne,
+  PrimaryGeneratedColumn,
+  Unique,
+} from 'typeorm';
 import { Poll } from './poll.entity';
 import { PollOption } from './poll-option.entity';
 
-//TODO: rename this to votes
 @Entity('poll_responses')
-@Unique(['poll', 'userId']) // Ensures one response per user per poll
+@Unique(['poll', 'userId'])
 export class PollResponse {
   @PrimaryGeneratedColumn('uuid')
   id: string;
@@ -21,4 +26,12 @@ export class PollResponse {
 
   @Column('uuid')
   userId: string;
+
+  static create(poll: Poll, selectedOption: PollOption, userId: string) {
+    const pollResponse = new PollResponse();
+    pollResponse.poll = poll;
+    pollResponse.selectedOption = selectedOption;
+    pollResponse.userId = userId;
+    return pollResponse;
+  }
 }

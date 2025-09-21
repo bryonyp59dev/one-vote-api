@@ -7,6 +7,7 @@ import {
   MinLength,
 } from 'class-validator';
 import { Type } from 'class-transformer';
+import { IsFutureDate } from '../validators/is-future-date.validator';
 
 export class CreatePollDto {
   @IsString({ message: 'Question must be a string' })
@@ -22,6 +23,7 @@ export class CreatePollDto {
 
   @IsDate({ message: 'Closing date must be a valid date' })
   @IsNotEmpty({ message: 'You must provide a closing date for your poll' })
+  @IsFutureDate()
   @Type(() => Date)
   closingDate: Date;
 }

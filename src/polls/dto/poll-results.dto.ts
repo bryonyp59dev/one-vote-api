@@ -1,31 +1,8 @@
 import { IsArray, IsNumber, IsString, IsUUID, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
-
-export class PollOptionResultDto {
-  constructor(text: string, votes: number, percentage: string) {
-    this.text = text;
-    this.votes = votes;
-    this.percentage = percentage;
-  }
-
-  @IsString()
-  text: string;
-
-  @IsNumber()
-  votes: number;
-
-  @IsString()
-  percentage: string;
-}
+import { Poll } from '../entities/poll.entity';
 
 export class PollResultsDto {
-  constructor(pollId: string, question: string, totalVotes: number, options: PollOptionResultDto[]) {
-    this.pollId = pollId;
-    this.question = question;
-    this.totalVotes = totalVotes;
-    this.options = options;
-  }
-
   @IsUUID()
   pollId: string;
 
@@ -37,6 +14,37 @@ export class PollResultsDto {
 
   @IsArray()
   @ValidateNested({ each: true })
-  @Type(() => PollOptionResultDto)
-  options: PollOptionResultDto[];
+  @Type(() => PollResultOptionsDto)
+  options: PollResultOptionsDto[];
+
+  constructor(poll: Poll, totalVotes: number) {
+    this.pollId = poll.id;
+    this.question = poll.question;
+    this.totalVotes = totalVotes;
+    this.options = poll.options.map(
+      (option) =>
+        new PollResultOptionsDto(
+          option.text,
+          option.votesCount,
+          totalVotes,
+        ),
+    );
+  }
+}
+
+export class PollResultOptionsDto {
+  @IsString()
+  text: string;
+
+  @IsNumber()
+  votes: number;
+
+  @IsString()
+  percentage: string;
+
+  constructor(text: string, votes: number, totalVotes: number) {
+    this.text = text;
+    this.votes = votes;
+    this.percentage = totalVotes > 0 ? ((votes / totalVotes) * 100).toFixed(1) : '0.0';
+  }
 }

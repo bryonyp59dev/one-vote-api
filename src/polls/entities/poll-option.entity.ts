@@ -1,10 +1,4 @@
-import {
-  Column,
-  Entity,
-  ManyToOne,
-  OneToMany,
-  PrimaryGeneratedColumn,
-} from 'typeorm';
+import { Column, Entity, ManyToOne, OneToMany, PrimaryGeneratedColumn } from 'typeorm';
 import { Poll } from './poll.entity';
 import { PollResponse } from './poll-response.entity';
 
@@ -26,4 +20,10 @@ export class PollOption {
 
   @Column({ default: 0 })
   votesCount: number;
+
+  static create(text: string) {
+    const pollOption = new PollOption();
+    pollOption.text = text;
+    return pollOption;
+  }
 }

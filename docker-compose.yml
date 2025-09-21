@@ -1,10 +1,10 @@
 services:
   mysql:
     image: mysql:8.0
-    container_name: nestjs_mysql
+    container_name: polls_mysql
     environment:
       MYSQL_ROOT_PASSWORD: rootpassword
-      MYSQL_DATABASE: nestjs_db
+      MYSQL_DATABASE: polls_db
       MYSQL_USER: nestjs_user
       MYSQL_PASSWORD: nestjs_password
     ports:

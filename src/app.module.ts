@@ -1,13 +1,16 @@
 import { Module } from '@nestjs/common';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
 import { PollsModule } from './polls/polls.module';
+import { ConfigModule } from '@nestjs/config';
+const envModule = ConfigModule.forRoot({
+  isGlobal: true,
+});
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { databaseConfig } from './config/database.config';
 
 @Module({
-  imports: [PollsModule, TypeOrmModule.forRoot(databaseConfig)],
-  controllers: [AppController],
-  providers: [AppService],
+  imports: [envModule,
+    PollsModule,
+    TypeOrmModule.forRoot(databaseConfig),
+  ],
 })
 export class AppModule {}

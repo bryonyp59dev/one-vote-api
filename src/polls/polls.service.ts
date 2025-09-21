@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { CreatePollDto } from './dto/create-poll.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Poll } from './entities/poll.entity';
@@ -8,8 +12,8 @@ import { CastVoteDto } from './dto/cast-vote.dto';
 import { PollResponse } from './entities/poll-response.entity';
 import { winstonLogger } from '../logger.service';
 import { CreatePollResponseDto } from './dto/create-poll-response.dto';
-import { PollOptionResultDto, PollResultsDto } from './dto/poll-results.dto';
-import { Transactional } from 'typeorm-transactional';
+import { PollResultsDto } from './dto/poll-results.dto';
+import { IsolationLevel, Transactional } from 'typeorm-transactional';
 
 @Injectable()
 export class PollsService {
@@ -25,70 +29,89 @@ export class PollsService {
 
   @Transactional()
   async create(createPollRequest: CreatePollDto) {
-    const poll = this.createPoll(createPollRequest);
+    this.logger.info(`Creating new poll: ${JSON.stringify(createPollRequest)}`);
+    const poll = Poll.create(createPollRequest);
     const savedPoll = await this.pollsRepository.save(poll);
-    this.logger.info(`Poll ${poll.id} saved successfully`);
+    this.logger.info(`Poll ${poll.id} created successfully`);
     return new CreatePollResponseDto(savedPoll.id);
   }
 
-  @Transactional()
-  async castVote(id: string, castVoteRequest: CastVoteDto) {
-    const poll = await this.getPoll(id, { shouldLock: true });
-    this.logger.info(`Successfully retrieved poll ${poll.id}`);
+  @Transactional({ isolationLevel: IsolationLevel.REPEATABLE_READ })
+  async castVote(pollId: string, castVoteRequest: CastVoteDto) {
+    this.logger.info('Attempting to cast vote:', {
+      pollId: pollId,
+      userId: castVoteRequest.userId,
+      vote: castVoteRequest.vote,
+    });
 
-    const pollOption = await this.getPollOption(id, castVoteRequest.vote);
-    this.logger.info(`Successfully retrieved poll option ${pollOption.id}`);
+    const poll = await this.getPoll(pollId);
+    await this.checkForExistingVote(poll, castVoteRequest.userId);
+    const pollOption = await this.getPollOption(pollId, castVoteRequest.vote);
 
-    const pollResponse = this.createPollResponse(
-      castVoteRequest,
+    const pollResponse = PollResponse.create(
       poll,
       pollOption,
+      castVoteRequest.userId,
     );
 
     await this.pollResponsesRepository.save(pollResponse);
-    this.logger.info(`Poll Response ${pollResponse.id} saved successfully`);
+    this.logger.info('Vote recorded successfully', {
+      pollId,
+      userId: castVoteRequest.userId,
+      optionId: pollOption.id,
+    });
 
     pollOption.votesCount++;
     await this.pollOptionsRepository.save(pollOption);
-    this.logger.info(`Poll Option ${pollOption.id} saved successfully`);
+    this.logger.info('Vote count updated', {
+      pollId,
+      optionId: pollOption.id,
+      newCount: pollOption.votesCount,
+    });
   }
 
   async getResults(pollId: string) {
+    this.logger.info('Attempting to retrieve poll results', { pollId });
+
     const [poll, totalVotes] = await Promise.all([
       this.getPoll(pollId, { withOptions: true }),
       this.getTotalVotes(pollId),
     ]);
-    this.logger.info(
-      `Poll retrieved with this many options ${poll.options.length}`,
-    );
 
-    return this.createPollResult(poll, totalVotes);
-  }
-
-  private createPoll(createPollRequest: CreatePollDto) {
-    const poll = new Poll();
-    poll.question = createPollRequest.question;
-    poll.closingDate = createPollRequest.closingDate;
-    poll.options = createPollRequest.options.map((newOption) => {
-      const option = new PollOption();
-      option.text = newOption;
-      return option;
+    const results = new PollResultsDto(poll, totalVotes);
+    this.logger.info('Poll results retrieved successfully', {
+      pollId,
+      totalVotes,
+      optionCount: results.options.length,
     });
-    return poll;
+    return results;
   }
 
-  private async getPoll(
-    pollId: string,
-    { withOptions = false, shouldLock = false } = {},
-  ) {
+  private async checkForExistingVote(poll: Poll, userId: string) {
+    const existingVote = await this.pollResponsesRepository.findOne({
+      where: {
+        poll: poll,
+        userId: userId,
+      },
+    });
+
+    if (existingVote) {
+      this.logger.warn(
+        `Duplicate vote attempted by user ${userId} on poll ${poll.id}`,
+      );
+      throw new BadRequestException('User has already voted in this poll');
+    }
+  }
+
+  private async getPoll(pollId: string, { withOptions = false } = {}) {
     const poll = await this.pollsRepository.findOne({
       where: { id: pollId },
       relations: {
         options: withOptions,
       },
-      ...(shouldLock && { lock: { mode: 'pessimistic_write' } }),
     });
     if (!poll) {
+      this.logger.warn(`Poll ${pollId} not found`);
       throw new NotFoundException(`Poll ${pollId} not found.`);
     }
     return poll;
@@ -101,13 +124,10 @@ export class PollsService {
         text: vote,
       },
     });
-
     if (!pollOption) {
-      throw new NotFoundException(
-        `Poll option "${vote}" not found in poll ${pollId}`,
-      );
+      this.logger.warn(`Invalid poll option ${vote} for poll ${pollId}`);
+      throw new BadRequestException('Invalid vote option');
     }
-
     return pollOption;
   }
 
@@ -115,40 +135,5 @@ export class PollsService {
     return await this.pollResponsesRepository.count({
       where: { poll: { id: pollId } },
     });
-  }
-
-  private createPollResponse(
-    vote: CastVoteDto,
-    poll: Poll,
-    option: PollOption,
-  ) {
-    const pollResponse = new PollResponse();
-    pollResponse.userId = vote.userId;
-    pollResponse.poll = poll;
-    pollResponse.selectedOption = option;
-    return pollResponse;
-  }
-
-  private createPollResult(poll: Poll, totalVotes: number) {
-    const pollOptionResults: PollOptionResultDto[] = poll.options.map(
-      (option) =>
-        new PollOptionResultDto(
-          option.text,
-          option.votesCount,
-          this.calculateVotePercentage(totalVotes, option.votesCount),
-        ),
-    );
-    return new PollResultsDto(
-      poll.id,
-      poll.question,
-      totalVotes,
-      pollOptionResults,
-    );
-  }
-
-  private calculateVotePercentage(totalVotes: number, optionVotes: number) {
-    return totalVotes > 0
-      ? ((optionVotes / totalVotes) * 100).toFixed(1)
-      : '0.0';
   }
 }
