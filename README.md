@@ -36,7 +36,7 @@ Before you begin, you must have Docker Desktop installed and running on your mac
 To run the database container in the background run the following command:
 
 ```bash
-docker-compose up -d 
+$ docker-compose up -d 
 ```
 
 ### 4) Run the application
