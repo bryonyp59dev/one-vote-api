@@ -28,7 +28,7 @@ export class PollsService {
   ) {}
 
   @Transactional()
-  async create(createPollRequest: CreatePollDto) {
+  async createPoll(createPollRequest: CreatePollDto) {
     this.logger.info(`Creating new poll: ${JSON.stringify(createPollRequest)}`);
     const poll = Poll.create(createPollRequest);
     const savedPoll = await this.pollsRepository.save(poll);

@@ -10,7 +10,7 @@ describe('PollsController', () => {
   let controller: PollsController;
 
   const mockPollsService = {
-    create: jest.fn(),
+    createPoll: jest.fn(),
     castVote: jest.fn(),
     getResults: jest.fn(),
   };
@@ -42,12 +42,12 @@ describe('PollsController', () => {
       };
       const expectedResponse = new CreatePollResponseDto('test-uuid');
 
-      mockPollsService.create.mockResolvedValue(expectedResponse);
+      mockPollsService.createPoll.mockResolvedValue(expectedResponse);
 
       const result = await controller.create(createPollDto);
 
       expect(result).toBe(expectedResponse);
-      expect(mockPollsService.create).toHaveBeenCalledWith(createPollDto);
+      expect(mockPollsService.createPoll).toHaveBeenCalledWith(createPollDto);
     });
   });
 

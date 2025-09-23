@@ -11,16 +11,16 @@ export class PollsController {
 
   @Post()
   create(@Body() createPollDto: CreatePollDto): Promise<CreatePollResponseDto> {
-    return this.pollsService.create(createPollDto);
+    return this.pollsService.createPoll(createPollDto);
   }
 
-  @Post(':id/cast-vote')
-  castVote(@Param('id') id: string, @Body() voteRequest: CastVoteDto): Promise<void> {
-    return this.pollsService.castVote(id, voteRequest);
+  @Post(':pollUuid/cast-vote')
+  castVote(@Param('pollUuid') pollId: string, @Body() voteRequest: CastVoteDto): Promise<void> {
+    return this.pollsService.castVote(pollId, voteRequest);
   }
 
-  @Get(':id/results')
-  getResults(@Param('id') id: string): Promise<PollResultsDto> {
-    return this.pollsService.getResults(id);
+  @Get(':pollUuid/results')
+  getResults(@Param('pollUuid') pollId: string): Promise<PollResultsDto> {
+    return this.pollsService.getResults(pollId);
   }
 }

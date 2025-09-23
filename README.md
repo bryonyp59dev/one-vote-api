@@ -4,42 +4,50 @@ A [Nest.js](https://github.com/nestjs/nest) REST API project that allows clients
 
 ## Project setup
 
-To install this project and run it locally, please clone the project first, navigate to the root directory and run
+To install this project and run it locally, first clone the project.
+
+### 1) Install dependencies
+Then navigate to the root directory and run the following command:
 
 ```bash
 $ npm install
 ```
 
-### 1) Configuration
+### 2) Configuration
 
-Create a .env file by copying the .env.example file in the root directory and replace your_username and your_password
-with values of your choosing.
+Create a .env file by copying the .env.example file in the root directory and provide values for the empty environment variables.
+The `MYSQL_*` env variables will be used for the database connection. The `API_PORT` is the port on which the api will run.
 
 ```text
+MYSQL_ROOT_PASSWORD=
 MYSQL_HOST=localhost
-MYSQL_PORT=3306
-MYSQL_USERNAME=your_username
-MYSQL_PASSWORD=your_password
+MYSQL_PORT=
+MYSQL_USERNAME=
+MYSQL_PASSWORD=
 MYSQL_DATABASE=polls_db
+API_PORT=
 ```
 
-These environment variables will be used for the database connection.
 
-### 2) Compile and run the project
+### 3) Start the docker container
 
-First run the database container in the background:
+Before you begin, you must have Docker Desktop installed and running on your machine.
+
+To run the database container in the background run the following command:
 
 ```bash
 docker-compose up -d 
 ```
 
-Then to start the application run:
+### 4) Run the application
+
+To start the application run:
 
 ```bash
 $ npm run start
 ```
 
-Or to automatically watch for changes:
+To start the application and automatically watch for changes run:
 
 ```bash
 # watch mode
@@ -58,11 +66,11 @@ Creates a new poll with specified options and closing date
 
 ```json
 {
-  "question": "What is your favorite color?",
+  "question": "What is your favorite breed of dog?",
   "options": [
-    "Red",
-    "Blue",
-    "Green"
+    "Spaniel",
+    "Labrador",
+    "Golden Retriever"
   ],
   "closingDate": "2025-12-31T23:59:59Z"
 }
@@ -72,22 +80,22 @@ Creates a new poll with specified options and closing date
 
 ```json 
 {
-  "pollId": "123e4567-e89b-12d3-a456-426614174000"
+  "pollId": "70f9b838-c439-4f49-ac7e-a5aeb17e9deb"
 }
 ```
 
 #### Cast a Vote
 Submits a vote for a specific poll option
 
-- **POST** `/poll/:id/cast-vote`
+- **POST** `/poll/:pollUuid/cast-vote`
 - **URL Parameters:**
-    - `id`: Poll UUID
+    - `pollUuid`: Poll UUID
 - **Example Request Body:**
 
 ```json
 {
-  "userId": "user-uuid",
-  "vote": "Red"
+  "userId": "dfca3215-e10b-46cd-9c56-ce4c479b9ebc",
+  "vote": "Spaniel"
 }
 ```
 
@@ -97,29 +105,29 @@ Submits a vote for a specific poll option
 #### Get Poll Results
 Retrieves current results for a poll
 
-- **GET** `/poll/:id/results`
+- **GET** `/poll/:pollUuid/results`
 - **URL Parameters:**
-    - `id`: Poll UUID
+    - `pollUuid`: Poll UUID
 - **Successful Response status:** `200 OK`
 
 ```json
 {
-  "pollId": "123e4567-e89b-12d3-a456-426614174000",
-  "question": "What is your favorite color?",
+  "pollId": "70f9b838-c439-4f49-ac7e-a5aeb17e9deb",
+  "question": "What is your favorite breed of dog?",
   "totalVotes": 10,
   "options": [
     {
-      "text": "Red",
+      "text": "Spaniel",
       "votes": 2,
       "percentage": "20.0"
     },
     {
-      "text": "Blue",
+      "text": "Labrador",
       "votes": 4,
       "percentage": "40.0"
     },
     {
-      "text": "Green",
+      "text": "Golden Retriever",
       "votes": 4,
       "percentage": "40.0"
     }
